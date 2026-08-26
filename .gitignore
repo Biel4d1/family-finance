@@ -1,0 +1,18 @@
+# Binaries and build outputs
+/family-finance-app/build/bin/
+/family-finance-app/frontend/dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+family-finance
+
+# Node dependencies
+node_modules/
+/family-finance-app/frontend/node_modules/
+
+# OS / Editor specific
+.DS_Store
+.vscode/
+.idea/

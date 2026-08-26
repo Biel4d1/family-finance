@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Family Finances</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 800px; margin: 20px auto; padding: 0 10px; background: #f4f4f9; color: #333; }
+        .card { background: white; padding: 15px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .grid { display: flex; gap: 10px; }
+        .grid > div { flex: 1; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; }
+        .positive { color: green; font-weight: bold; }
+        .negative { color: red; font-weight: bold; }
+        input, select, button { padding: 8px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+        button { background: #0066cc; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <h1>Household Finance Ledger</h1>
+
+    <div class="card grid">
+        <div>
+            <h3>Total Income</h3>
+            <p id="totalIncome" class="positive">$ 0.00</p>
+        </div>
+        <div>
+            <h3>Total Expenses</h3>
+            <p id="totalExpense" class="negative">$ 0.00</p>
+        </div>
+        <div>
+            <h3>Net Outcome</h3>
+            <p id="netBalance">$ 0.00 (0.0% saved)</p>
+        </div>
+    </div>
+
+    <div class="card grid" id="userStatsContainer"></div>
+
+    <div class="card">
+        <h3>Add New Transaction</h3>
+        <form id="txForm">
+            <div class="grid">
+                <div>
+                    <label>Person:</label>
+                    <select id="user">
+                        <option value="Gabriel">Gabriel</option>
+                        <option value="Mom">Mom</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Type:</label>
+                    <select id="type">
+                        <option value="expense">Expense</option>
+                        <option value="income">Income</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Category:</label>
+                    <select id="category">
+                        <option value="1">Salary</option>
+                        <option value="2">Groceries</option>
+                        <option value="3">Utilities</option>
+                        <option value="4">Entertainment</option>
+                        <option value="5">Other</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid">
+                <div>
+                    <label>Amount ($):</label>
+                    <input type="number" step="0.01" id="amount" required>
+                </div>
+                <div>
+                    <label>Description:</label>
+                    <input type="text" id="description">
+                </div>
+            </div>
+            <button type="submit">Save Transaction</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>Recent Transactions</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Person</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody id="txTableBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        async function loadDashboard() {
+            const data = await window.go.main.App.GetDashboardData();
+
+            document.getElementById('totalIncome').innerText = `$ ${data.totalIncome.toFixed(2)}`;
+            document.getElementById('totalExpense').innerText = `$ ${data.totalExpense.toFixed(2)}`;
+
+            const netEl = document.getElementById('netBalance');
+            netEl.innerText = `$ ${data.netBalance.toFixed(2)} (${data.savingsRate.toFixed(1)}% saved)`;
+            netEl.className = data.netBalance >= 0 ? 'positive' : 'negative';
+
+            // Render individual stats
+            const statsContainer = document.getElementById('userStatsContainer');
+            statsContainer.innerHTML = '';
+            for (const [user, stats] of Object.entries(data.userStats || {})) {
+                statsContainer.innerHTML += `
+                    <div>
+                        <h4>${user}</h4>
+                        <p>Income: $ ${stats.income.toFixed(2)}</p>
+                        <p>Expense: $ ${stats.expense.toFixed(2)}</p>
+                        <p>Share of Expenses: <strong>${stats.expensePct.toFixed(1)}%</strong></p>
+                    </div>
+                `;
+            }
+
+            // Render transaction table
+            const tableBody = document.getElementById('txTableBody');
+            tableBody.innerHTML = '';
+            (data.transactions || []).forEach(tx => {
+                const cls = tx.amount >= 0 ? 'positive' : 'negative';
+                tableBody.innerHTML += `
+                    <tr>
+                        <td>${tx.createdAt}</td>
+                        <td>${tx.userName}</td>
+                        <td>${tx.categoryName}</td>
+                        <td>${tx.description}</td>
+                        <td class="${cls}">$ ${tx.amount.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        document.getElementById('txForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const user = document.getElementById('user').value;
+            const type = document.getElementById('type').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            const category = parseInt(document.getElementById('category').value);
+            const description = document.getElementById('description').value;
+
+            await window.go.main.App.AddTransaction(user, type, amount, category, description);
+            document.getElementById('amount').value = '';
+            document.getElementById('description').value = '';
+            loadDashboard();
+        });
+
+        // Initial load
+        window.addEventListener('DOMContentLoaded', loadDashboard);
+    </script>
+</body>
+</html>
